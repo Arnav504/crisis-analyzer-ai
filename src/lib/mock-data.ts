@@ -1,19 +1,25 @@
 export type Domain = "Geopolitical" | "Cyber" | "Energy";
 export type Severity = "Low" | "Medium" | "High" | "Critical";
+export type Relevance = "Low" | "Medium" | "High";
 
 export interface Incident {
   id: string;
   name: string;
   domain: Domain;
   region: string;
+  country: string;
+  sector: string;
   date: string;
   baselineRisk: number; // 0-100
   aiAssistedRisk: number; // 0-100
   economicSpillover: number; // USD billions
   confidence: number; // 0-1
   severity: Severity;
+  aiRelevance: Relevance;
+  cyberRelevance: Relevance;
   summary: string;
   actors: string[];
+  keyRiskFactors: string[];
   timeline: { day: number; baseline: number; ai: number }[];
   vectors: { name: string; baseline: number; ai: number }[];
 }
