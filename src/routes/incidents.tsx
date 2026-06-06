@@ -13,15 +13,13 @@ import {
   PolarAngleAxis,
   Radar,
 } from "recharts";
-import { Search, ArrowUpRight, X } from "lucide-react";
+import { Search, ArrowUpRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import {
   incidents,
   severityClass,
   domainClass,
-  type Domain,
   type Incident,
-  type Severity,
   type Relevance,
 } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
