@@ -1,0 +1,242 @@
+export type Domain = "Geopolitical" | "Cyber" | "Energy";
+export type Severity = "Low" | "Medium" | "High" | "Critical";
+
+export interface Incident {
+  id: string;
+  name: string;
+  domain: Domain;
+  region: string;
+  date: string;
+  baselineRisk: number; // 0-100
+  aiAssistedRisk: number; // 0-100
+  economicSpillover: number; // USD billions
+  confidence: number; // 0-1
+  severity: Severity;
+  summary: string;
+  actors: string[];
+  timeline: { day: number; baseline: number; ai: number }[];
+  vectors: { name: string; baseline: number; ai: number }[];
+}
+
+const mkTimeline = (b0: number, a0: number, peakDay = 7, len = 14) =>
+  Array.from({ length: len }, (_, i) => {
+    const t = i / (len - 1);
+    const peak = peakDay / (len - 1);
+    const curve = Math.max(0, 1 - Math.abs(t - peak) * 2);
+    return {
+      day: i,
+      baseline: Math.round(b0 + (100 - b0) * curve * 0.35 + (Math.sin(i) * 2)),
+      ai: Math.round(a0 + (100 - a0) * curve * 0.55 + (Math.cos(i) * 2)),
+    };
+  });
+
+export const incidents: Incident[] = [
+  {
+    id: "INC-2031",
+    name: "Black Sea Maritime Standoff",
+    domain: "Geopolitical",
+    region: "Eastern Europe",
+    date: "2025-11-04",
+    baselineRisk: 48,
+    aiAssistedRisk: 71,
+    economicSpillover: 14.2,
+    confidence: 0.82,
+    severity: "High",
+    summary:
+      "Contested freedom-of-navigation incident with automated targeting recommendations injecting compressed decision windows.",
+    actors: ["NATO", "RU Black Sea Fleet", "Commercial shipping"],
+    timeline: mkTimeline(48, 71, 6),
+    vectors: [
+      { name: "Decision speed", baseline: 40, ai: 82 },
+      { name: "Misattribution", baseline: 30, ai: 64 },
+      { name: "Escalation latency", baseline: 55, ai: 78 },
+      { name: "Public signaling", baseline: 35, ai: 58 },
+      { name: "Allied coupling", baseline: 50, ai: 70 },
+    ],
+  },
+  {
+    id: "INC-2118",
+    name: "Transatlantic Cable Sabotage",
+    domain: "Cyber",
+    region: "North Atlantic",
+    date: "2026-01-22",
+    baselineRisk: 36,
+    aiAssistedRisk: 62,
+    economicSpillover: 22.8,
+    confidence: 0.74,
+    severity: "High",
+    summary:
+      "Coordinated subsea fiber severance compounded by AI-generated disinformation framing the event as state-sponsored.",
+    actors: ["Unknown APT", "Telecom consortium", "Insurance markets"],
+    timeline: mkTimeline(36, 62, 8),
+    vectors: [
+      { name: "Decision speed", baseline: 45, ai: 70 },
+      { name: "Misattribution", baseline: 55, ai: 88 },
+      { name: "Escalation latency", baseline: 40, ai: 65 },
+      { name: "Public signaling", baseline: 50, ai: 80 },
+      { name: "Allied coupling", baseline: 35, ai: 55 },
+    ],
+  },
+  {
+    id: "INC-1987",
+    name: "Gulf LNG Terminal Disruption",
+    domain: "Energy",
+    region: "Persian Gulf",
+    date: "2025-09-14",
+    baselineRisk: 52,
+    aiAssistedRisk: 79,
+    economicSpillover: 41.5,
+    confidence: 0.88,
+    severity: "Critical",
+    summary:
+      "Drone strike on liquefaction trains; algorithmic trading amplified spot-price shock across European futures within minutes.",
+    actors: ["Non-state actor", "Energy majors", "Commodity markets"],
+    timeline: mkTimeline(52, 79, 5),
+    vectors: [
+      { name: "Decision speed", baseline: 60, ai: 92 },
+      { name: "Misattribution", baseline: 40, ai: 60 },
+      { name: "Escalation latency", baseline: 55, ai: 80 },
+      { name: "Public signaling", baseline: 45, ai: 72 },
+      { name: "Allied coupling", baseline: 60, ai: 85 },
+    ],
+  },
+  {
+    id: "INC-2204",
+    name: "Taiwan Strait Air Incident",
+    domain: "Geopolitical",
+    region: "East Asia",
+    date: "2026-03-09",
+    baselineRisk: 58,
+    aiAssistedRisk: 84,
+    economicSpillover: 33.1,
+    confidence: 0.79,
+    severity: "Critical",
+    summary:
+      "Near-miss between PLA and allied ISR platforms; co-pilot LLM advisories generated divergent escalation framings on both sides.",
+    actors: ["PLA", "US INDOPACOM", "Regional allies"],
+    timeline: mkTimeline(58, 84, 7),
+    vectors: [
+      { name: "Decision speed", baseline: 50, ai: 90 },
+      { name: "Misattribution", baseline: 35, ai: 70 },
+      { name: "Escalation latency", baseline: 60, ai: 85 },
+      { name: "Public signaling", baseline: 55, ai: 78 },
+      { name: "Allied coupling", baseline: 65, ai: 88 },
+    ],
+  },
+  {
+    id: "INC-2056",
+    name: "European Grid Ransomware Wave",
+    domain: "Cyber",
+    region: "Western Europe",
+    date: "2025-12-02",
+    baselineRisk: 42,
+    aiAssistedRisk: 68,
+    economicSpillover: 18.4,
+    confidence: 0.81,
+    severity: "High",
+    summary:
+      "Polymorphic ransomware tuned by generative agents hit three TSOs simultaneously, complicating attribution and response.",
+    actors: ["Criminal syndicate", "TSO operators", "EU regulators"],
+    timeline: mkTimeline(42, 68, 9),
+    vectors: [
+      { name: "Decision speed", baseline: 38, ai: 72 },
+      { name: "Misattribution", baseline: 60, ai: 85 },
+      { name: "Escalation latency", baseline: 45, ai: 68 },
+      { name: "Public signaling", baseline: 40, ai: 65 },
+      { name: "Allied coupling", baseline: 30, ai: 50 },
+    ],
+  },
+  {
+    id: "INC-1942",
+    name: "Arctic Pipeline Pressure Anomaly",
+    domain: "Energy",
+    region: "Arctic",
+    date: "2025-08-19",
+    baselineRisk: 28,
+    aiAssistedRisk: 47,
+    economicSpillover: 6.7,
+    confidence: 0.68,
+    severity: "Medium",
+    summary:
+      "Sensor tampering produced false leak signatures; automated shutdown propagated through interconnected gas networks.",
+    actors: ["Operator SCADA", "State regulator", "Adjacent grids"],
+    timeline: mkTimeline(28, 47, 6),
+    vectors: [
+      { name: "Decision speed", baseline: 30, ai: 55 },
+      { name: "Misattribution", baseline: 45, ai: 60 },
+      { name: "Escalation latency", baseline: 25, ai: 42 },
+      { name: "Public signaling", baseline: 20, ai: 38 },
+      { name: "Allied coupling", baseline: 25, ai: 40 },
+    ],
+  },
+];
+
+export const severityClass: Record<Severity, string> = {
+  Low: "bg-risk-low/15 text-risk-low border-risk-low/30",
+  Medium: "bg-risk-medium/15 text-risk-medium border-risk-medium/30",
+  High: "bg-risk-high/15 text-risk-high border-risk-high/30",
+  Critical: "bg-risk-critical/15 text-risk-critical border-risk-critical/30",
+};
+
+export const domainClass: Record<Domain, string> = {
+  Geopolitical: "bg-chart-1/10 text-chart-1 border-chart-1/30",
+  Cyber: "bg-chart-2/10 text-chart-2 border-chart-2/30",
+  Energy: "bg-chart-3/10 text-chart-3 border-chart-3/30",
+};
+
+export const overviewMetrics = {
+  totalIncidents: incidents.length,
+  avgBaseline: Math.round(incidents.reduce((s, i) => s + i.baselineRisk, 0) / incidents.length),
+  avgAi: Math.round(incidents.reduce((s, i) => s + i.aiAssistedRisk, 0) / incidents.length),
+  totalSpillover: incidents.reduce((s, i) => s + i.economicSpillover, 0),
+};
+
+export const trendSeries = Array.from({ length: 12 }, (_, i) => ({
+  month: ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][i],
+  baseline: 30 + Math.round(Math.sin(i / 2) * 8 + i * 1.2),
+  ai: 45 + Math.round(Math.cos(i / 2) * 10 + i * 2.1),
+}));
+
+export const domainBreakdown = (["Geopolitical", "Cyber", "Energy"] as Domain[]).map((d) => {
+  const subset = incidents.filter((i) => i.domain === d);
+  return {
+    domain: d,
+    count: subset.length,
+    baseline: Math.round(subset.reduce((s, i) => s + i.baselineRisk, 0) / subset.length),
+    ai: Math.round(subset.reduce((s, i) => s + i.aiAssistedRisk, 0) / subset.length),
+    spillover: subset.reduce((s, i) => s + i.economicSpillover, 0),
+  };
+});
+
+export const caseStudies = [
+  {
+    id: "CS-001",
+    title: "When Co-Pilot LLMs Compressed Decision Windows",
+    incidentId: "INC-2204",
+    author: "Dr. M. Reyes",
+    readMins: 9,
+    excerpt:
+      "How dual-use generative advisors shifted the OODA loop during a near-miss in the Taiwan Strait, reducing deliberation time by 38%.",
+    tags: ["LLM advisors", "Decision speed", "Indo-Pacific"],
+  },
+  {
+    id: "CS-002",
+    title: "Algorithmic Trading and the LNG Shock",
+    incidentId: "INC-1987",
+    author: "S. Okafor",
+    readMins: 12,
+    excerpt:
+      "Spot-price contagion from a single terminal strike propagated across three continents in under 4 minutes — a study in market coupling.",
+    tags: ["Energy", "Markets", "Contagion"],
+  },
+  {
+    id: "CS-003",
+    title: "Synthetic Attribution: Cable Sabotage Case",
+    incidentId: "INC-2118",
+    author: "L. Bergström",
+    readMins: 7,
+    excerpt:
+      "AI-generated forensic narratives produced conflicting attribution within 12 hours, complicating diplomatic response options.",
+    tags: ["Cyber", "Attribution", "Disinformation"],
+  },
+];
