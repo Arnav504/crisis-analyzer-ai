@@ -1,5 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { Link } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -10,9 +9,17 @@ import {
   Tooltip,
   BarChart,
   Bar,
-  Legend,
 } from "recharts";
-import { ArrowUpRight, TrendingUp, AlertTriangle, Activity, DollarSign } from "lucide-react";
+import {
+  ArrowUpRight,
+  TrendingUp,
+  AlertTriangle,
+  Activity,
+  DollarSign,
+  Zap,
+  BarChart3,
+  Target,
+} from "lucide-react";
 import { AppShell } from "@/components/app-shell";
 import {
   incidents,
@@ -21,6 +28,11 @@ import {
   domainBreakdown,
   severityClass,
   domainClass,
+  highRiskCount,
+  avgEscalationScore,
+  avgSpilloverScore,
+  sectorBreakdown,
+  topEscalationDrivers,
 } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
@@ -31,7 +43,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Compare baseline and AI-assisted escalation risk across geopolitical, cyber, and energy incidents.",
+          "Executive dashboard comparing baseline and AI-assisted escalation risk across geopolitical, cyber, and energy incidents.",
       },
       { property: "og:title", content: "Overview · Escalation Risk Lab" },
       {
@@ -105,53 +117,69 @@ function ChartTooltip(props: any) {
 }
 
 function Overview() {
-  const delta = overviewMetrics.avgAi - overviewMetrics.avgBaseline;
   return (
     <AppShell
-      title="Overview"
-      subtitle="A high-level read on how AI-enabled systems are shifting escalation risk and economic spillovers across the monitored incident corpus."
+      title="Executive Dashboard"
+      subtitle="Real-time intelligence on how AI-enabled systems are reshaping escalation risk and economic spillover trajectories across the monitored incident corpus."
     >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Executive Summary */}
+      <div className="rounded-lg border border-border bg-card p-5 md:p-6">
+        <div className="text-sm font-semibold tracking-tight text-card-foreground">Executive Summary</div>
+        <p className="mt-2 max-w-4xl text-sm leading-relaxed text-muted-foreground">
+          AI-enabled decision support is compressing response timelines across the monitored incident corpus. 
+          Average escalation scores have risen <strong className="text-risk-high">+{avgEscalationScore} points</strong> when generative 
+          advisors are present, with the most pronounced shifts in decision-speed and misattribution vectors. 
+          Energy and finance sectors show the largest absolute spillover exposure. Of the {overviewMetrics.totalIncidents} synthetic 
+          incidents under review, <strong>{highRiskCount}</strong> are classified high-risk or critical under AI-assisted 
+          conditions—up from {highRiskCount - 2} under baseline human-only protocols.
+        </p>
+      </div>
+
+      {/* KPI Cards */}
+      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Monitored incidents"
+          label="Total Incidents"
           value={String(overviewMetrics.totalIncidents)}
-          hint="Across 3 domains · synthetic corpus"
+          hint="Monitored across 3 domains · synthetic corpus"
           icon={Activity}
         />
         <StatCard
-          label="Avg. baseline risk"
-          value={`${overviewMetrics.avgBaseline}`}
-          hint="Index 0–100, human-only decision loop"
-          icon={TrendingUp}
-        />
-        <StatCard
-          label="Avg. AI-assisted risk"
-          value={`${overviewMetrics.avgAi}`}
-          hint="With generative/automated advisors"
+          label="High-Risk Incidents"
+          value={String(highRiskCount)}
+          hint={`${Math.round((highRiskCount / overviewMetrics.totalIncidents) * 100)}% of corpus classified High or Critical`}
           icon={AlertTriangle}
-          delta={{ value: `+${delta}`, positive: true }}
+          delta={{ value: "+2 vs baseline", positive: true }}
         />
         <StatCard
-          label="Modeled spillover"
-          value={`$${overviewMetrics.totalSpillover.toFixed(1)}B`}
-          hint="Cumulative economic impact"
+          label="Avg. Escalation Score"
+          value={`+${avgEscalationScore}`}
+          hint="Mean AI-assisted delta over baseline (0–100 index)"
+          icon={Zap}
+          delta={{ value: "Widening", positive: true }}
+        />
+        <StatCard
+          label="Avg. Spillover Score"
+          value={`$${avgSpilloverScore}B`}
+          hint="Mean modeled economic impact per incident"
           icon={DollarSign}
+          delta={{ value: "+12% QoQ", positive: true }}
         />
       </div>
 
+      {/* Charts Row */}
       <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        {/* Risk Trajectory */}
         <div className="rounded-lg border border-border bg-card p-5 lg:col-span-2">
           <div className="flex items-center justify-between">
             <div>
               <div className="text-sm font-semibold tracking-tight text-card-foreground">
-                Escalation risk trajectory
+                Escalation Risk Trajectory
               </div>
               <div className="text-xs text-muted-foreground">
                 Rolling 12-month index · baseline vs. AI-assisted
               </div>
             </div>
             <div className="hidden gap-3 text-xs text-muted-foreground sm:flex">
-              <Legend payload={[]} />
               <span className="flex items-center gap-1.5">
                 <span className="h-2 w-2 rounded-full bg-chart-1" /> Baseline
               </span>
@@ -184,16 +212,17 @@ function Overview() {
           </div>
         </div>
 
+        {/* Sector Breakdown */}
         <div className="rounded-lg border border-border bg-card p-5">
           <div className="text-sm font-semibold tracking-tight text-card-foreground">
-            Domain breakdown
+            Sector Risk Comparison
           </div>
-          <div className="text-xs text-muted-foreground">Avg. risk index by domain</div>
+          <div className="text-xs text-muted-foreground">Baseline vs. AI-assisted by sector</div>
           <div className="mt-4 h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={domainBreakdown} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <BarChart data={sectorBreakdown} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="domain" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
+                <XAxis dataKey="sector" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
                 <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
                 <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)" }} />
                 <Bar dataKey="baseline" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
@@ -204,11 +233,76 @@ function Overview() {
         </div>
       </div>
 
+      {/* Bottom Row: Top Drivers + Domain Breakdown */}
+      <div className="mt-6 grid gap-4 lg:grid-cols-3">
+        {/* Top Escalation Drivers */}
+        <div className="rounded-lg border border-border bg-card p-5 lg:col-span-2">
+          <div className="mb-4">
+            <div className="text-sm font-semibold tracking-tight text-card-foreground">Top Escalation Drivers</div>
+            <div className="text-xs text-muted-foreground">Vector score deltas (AI-assisted minus baseline) averaged across all incidents</div>
+          </div>
+          <div className="space-y-4">
+            {topEscalationDrivers.map((driver, idx) => {
+              const maxDelta = topEscalationDrivers[0].delta;
+              const pct = (driver.delta / maxDelta) * 100;
+              return (
+                <div key={driver.name} className="flex items-center gap-4">
+                  <div className="w-8 text-right text-xs font-medium text-muted-foreground">{idx + 1}</div>
+                  <div className="flex-1">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm font-medium text-card-foreground">{driver.name}</span>
+                      <span className="text-xs font-mono text-risk-high">+{driver.delta}</span>
+                    </div>
+                    <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full bg-risk-high transition-all"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="mt-1 flex justify-between text-[11px] text-muted-foreground">
+                      <span>Baseline {driver.baseline}</span>
+                      <span>AI-assisted {driver.ai}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Domain Summary */}
+        <div className="rounded-lg border border-border bg-card p-5">
+          <div className="text-sm font-semibold tracking-tight text-card-foreground">Domain Exposure</div>
+          <div className="text-xs text-muted-foreground">Aggregate spillover by domain</div>
+          <div className="mt-4 space-y-3">
+            {domainBreakdown.map((d) => (
+              <div key={d.domain} className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2.5">
+                <div className="flex items-center gap-2">
+                  <span className={cn("inline-block h-2 w-2 rounded-full", d.domain === "Geopolitical" ? "bg-chart-1" : d.domain === "Cyber" ? "bg-chart-2" : "bg-chart-3")} />
+                  <span className="text-sm font-medium text-card-foreground">{d.domain}</span>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm font-semibold text-card-foreground">${d.spillover.toFixed(1)}B</div>
+                  <div className="text-[11px] text-muted-foreground">{d.count} incidents</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-4 border-t border-border pt-3">
+            <div className="flex items-center justify-between text-sm">
+              <span className="text-muted-foreground">Total Modeled Impact</span>
+              <span className="font-semibold text-card-foreground">${overviewMetrics.totalSpillover.toFixed(1)}B</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Recent Incidents */}
       <div className="mt-6 rounded-lg border border-border bg-card">
         <div className="flex items-center justify-between border-b border-border px-5 py-4">
           <div>
             <div className="text-sm font-semibold tracking-tight text-card-foreground">
-              Recent incidents
+              Recent Incidents
             </div>
             <div className="text-xs text-muted-foreground">
               Sorted by recorded date · open the explorer to filter and dive deeper
