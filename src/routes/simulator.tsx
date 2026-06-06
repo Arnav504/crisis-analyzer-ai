@@ -270,8 +270,43 @@ function Simulator() {
       subtitle="Compare Baseline vs AI-Assisted escalation risk by tuning operational parameters. Adjust detection speed, model confidence, oversight, and systemic coupling to see how the escalation envelope shifts."
     >
       <div className="space-y-6">
+        {/* Featured banner — primary feature */}
+        <div className="relative overflow-hidden rounded-lg border border-border bg-card">
+          <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-primary/40 to-transparent" />
+          <div className="flex flex-col gap-4 p-5 md:flex-row md:items-center md:justify-between md:p-6">
+            <div className="flex items-start gap-4">
+              <div className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-sm border border-border bg-muted/50 text-foreground md:flex">
+                <Activity className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 text-[10px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
+                  <span className="inline-flex h-1 w-1 rounded-full bg-primary" />
+                  Primary instrument · Escalation Risk Lab
+                </div>
+                <h2 className="mt-1.5 font-serif text-2xl leading-tight tracking-tight text-foreground md:text-[28px]">
+                  Model the counterfactual envelope of AI-assisted decision loops.
+                </h2>
+              </div>
+            </div>
+            <div className="flex shrink-0 items-center gap-6 border-l-0 border-t border-border pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Parameters</div>
+                <div className="numeric mt-0.5 font-serif text-xl text-foreground">6</div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Vectors</div>
+                <div className="numeric mt-0.5 font-serif text-xl text-foreground">5</div>
+              </div>
+              <div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Channels</div>
+                <div className="numeric mt-0.5 font-serif text-xl text-foreground">3</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Incident selector */}
-        <div className="rounded-xl border border-border bg-card p-4 md:p-5">
+        <div className="rounded-lg border border-border bg-card p-4 md:p-5">
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
