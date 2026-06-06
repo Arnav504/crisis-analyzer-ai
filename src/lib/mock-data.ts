@@ -208,6 +208,68 @@ export const domainBreakdown = (["Geopolitical", "Cyber", "Energy"] as Domain[])
   };
 });
 
+export const highRiskCount = incidents.filter(
+  (i) => i.severity === "High" || i.severity === "Critical"
+).length;
+
+export const avgEscalationScore =
+  Math.round(
+    (incidents.reduce((s, i) => s + (i.aiAssistedRisk - i.baselineRisk), 0) /
+      incidents.length) *
+      10
+  ) / 10;
+
+export const avgSpilloverScore =
+  Math.round(
+    (incidents.reduce((s, i) => s + i.economicSpillover, 0) / incidents.length) *
+      10
+  ) / 10;
+
+export const sectorBreakdown = [
+  {
+    sector: "Energy",
+    baseline: 52,
+    ai: 76,
+    spillover: 48.2,
+    incidents: 2,
+  },
+  {
+    sector: "Shipping",
+    baseline: 41,
+    ai: 64,
+    spillover: 19.5,
+    incidents: 1,
+  },
+  {
+    sector: "Telecom",
+    baseline: 38,
+    ai: 61,
+    spillover: 24.6,
+    incidents: 2,
+  },
+  {
+    sector: "Finance",
+    baseline: 45,
+    ai: 70,
+    spillover: 31.3,
+    incidents: 1,
+  },
+];
+
+export const topEscalationDrivers = (() => {
+  const names = incidents[0].vectors.map((v) => v.name);
+  const aggregates = names.map((name) => {
+    const baseline =
+      incidents.reduce((s, i) => s + i.vectors.find((v) => v.name === name)!.baseline, 0) /
+      incidents.length;
+    const ai =
+      incidents.reduce((s, i) => s + i.vectors.find((v) => v.name === name)!.ai, 0) /
+      incidents.length;
+    return { name, baseline: Math.round(baseline), ai: Math.round(ai), delta: Math.round(ai - baseline) };
+  });
+  return aggregates.sort((a, b) => b.delta - a.delta);
+})();
+
 export const caseStudies = [
   {
     id: "CS-001",
