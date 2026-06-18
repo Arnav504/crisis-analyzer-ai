@@ -23,6 +23,7 @@ const nav = [
   { to: "/simulator", label: "Scenario Simulator", icon: SlidersHorizontal, group: "analysis", featured: true },
   { to: "/case-studies", label: "Case Studies", icon: BookOpen, group: "research" },
   { to: "/methods", label: "Methods", icon: FlaskConical, group: "research" },
+  { to: "/trust", label: "Trust", icon: ShieldCheck, group: "research" },
 ] as const;
 
 export function AppShell({
