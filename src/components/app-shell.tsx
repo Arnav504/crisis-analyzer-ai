@@ -6,6 +6,7 @@ import {
   SlidersHorizontal,
   BookOpen,
   FlaskConical,
+  ShieldCheck,
   Menu,
   X,
   Moon,
