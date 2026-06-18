@@ -9,12 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TrustRouteImport } from './routes/trust'
 import { Route as SimulatorRouteImport } from './routes/simulator'
 import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as IncidentsRouteImport } from './routes/incidents'
 import { Route as CaseStudiesRouteImport } from './routes/case-studies'
 import { Route as IndexRouteImport } from './routes/index'
 
+const TrustRoute = TrustRouteImport.update({
+  id: '/trust',
+  path: '/trust',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SimulatorRoute = SimulatorRouteImport.update({
   id: '/simulator',
   path: '/simulator',
@@ -47,6 +53,7 @@ export interface FileRoutesByFullPath {
   '/incidents': typeof IncidentsRoute
   '/methods': typeof MethodsRoute
   '/simulator': typeof SimulatorRoute
+  '/trust': typeof TrustRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -54,6 +61,7 @@ export interface FileRoutesByTo {
   '/incidents': typeof IncidentsRoute
   '/methods': typeof MethodsRoute
   '/simulator': typeof SimulatorRoute
+  '/trust': typeof TrustRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -62,12 +70,25 @@ export interface FileRoutesById {
   '/incidents': typeof IncidentsRoute
   '/methods': typeof MethodsRoute
   '/simulator': typeof SimulatorRoute
+  '/trust': typeof TrustRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/case-studies' | '/incidents' | '/methods' | '/simulator'
+  fullPaths:
+    | '/'
+    | '/case-studies'
+    | '/incidents'
+    | '/methods'
+    | '/simulator'
+    | '/trust'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/case-studies' | '/incidents' | '/methods' | '/simulator'
+  to:
+    | '/'
+    | '/case-studies'
+    | '/incidents'
+    | '/methods'
+    | '/simulator'
+    | '/trust'
   id:
     | '__root__'
     | '/'
@@ -75,6 +96,7 @@ export interface FileRouteTypes {
     | '/incidents'
     | '/methods'
     | '/simulator'
+    | '/trust'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -83,10 +105,18 @@ export interface RootRouteChildren {
   IncidentsRoute: typeof IncidentsRoute
   MethodsRoute: typeof MethodsRoute
   SimulatorRoute: typeof SimulatorRoute
+  TrustRoute: typeof TrustRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/trust': {
+      id: '/trust'
+      path: '/trust'
+      fullPath: '/trust'
+      preLoaderRoute: typeof TrustRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/simulator': {
       id: '/simulator'
       path: '/simulator'
@@ -131,17 +161,8 @@ const rootRouteChildren: RootRouteChildren = {
   IncidentsRoute: IncidentsRoute,
   MethodsRoute: MethodsRoute,
   SimulatorRoute: SimulatorRoute,
+  TrustRoute: TrustRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
