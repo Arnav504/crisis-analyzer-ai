@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AppShell } from "@/components/app-shell";
+import { getIncidentsFeed } from "@/lib/api/incidents.functions";
 import {
   ArrowRight,
   Search,
@@ -12,6 +13,7 @@ import {
 } from "lucide-react";
 
 export const Route = createFileRoute("/methods")({
+  loader: () => getIncidentsFeed(),
   head: () => ({
     meta: [
       { title: "Methods · Escalation Risk Lab" },
@@ -37,27 +39,21 @@ function ScoreExplanation() {
       </h2>
       <div className="mt-4 grid gap-6 md:grid-cols-2">
         <div>
-          <h3 className="text-sm font-semibold text-card-foreground">
-            Escalation Score
-          </h3>
+          <h3 className="text-sm font-semibold text-card-foreground">Escalation Score</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            A 0–100 index that measures how quickly an incident could spiral
-            from a localized event into a wider confrontation. It captures
-            decision speed, the chance of misidentifying the actor, the time
-            available for de-escalation, and how tightly allies are drawn in.
-            A higher score means a narrower margin for error.
+            A 0–100 index that measures how quickly an incident could spiral from a localized event
+            into a wider confrontation. It captures decision speed, the chance of misidentifying the
+            actor, the time available for de-escalation, and how tightly allies are drawn in. A
+            higher score means a narrower margin for error.
           </p>
         </div>
         <div>
-          <h3 className="text-sm font-semibold text-card-foreground">
-            Economic Spillover Score
-          </h3>
+          <h3 className="text-sm font-semibold text-card-foreground">Economic Spillover Score</h3>
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            A directional estimate (in USD billions) of how much economic
-            value is at risk within roughly 30 days of the incident. It draws
-            on commodity, equities, insurance, and trade-flow signals. It is not
-            a point forecast; rather, it flags which incidents carry outsized
-            market or supply-chain exposure.
+            A directional estimate (in USD billions) of how much economic value is at risk within
+            roughly 30 days of the incident. It draws on commodity, equities, insurance, and
+            trade-flow signals. It is not a point forecast; rather, it flags which incidents carry
+            outsized market or supply-chain exposure.
           </p>
         </div>
       </div>
@@ -131,12 +127,8 @@ function VariableList({
           <li key={v.label} className="flex gap-3">
             <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
             <div>
-              <p className="text-sm font-medium text-card-foreground">
-                {v.label}
-              </p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                {v.desc}
-              </p>
+              <p className="text-sm font-medium text-card-foreground">{v.label}</p>
+              <p className="text-xs leading-relaxed text-muted-foreground">{v.desc}</p>
             </div>
           </li>
         ))}
@@ -148,16 +140,8 @@ function VariableList({
 function ScoreVariables() {
   return (
     <section className="grid gap-4 md:grid-cols-2">
-      <VariableList
-        title="Escalation drivers"
-        icon={AlertTriangle}
-        items={escalationVars}
-      />
-      <VariableList
-        title="Spillover drivers"
-        icon={BarChart3}
-        items={spilloverVars}
-      />
+      <VariableList title="Escalation drivers" icon={AlertTriangle} items={escalationVars} />
+      <VariableList title="Spillover drivers" icon={BarChart3} items={spilloverVars} />
     </section>
   );
 }
@@ -166,15 +150,7 @@ function ScoreVariables() {
 /*  Visual score breakdown                                             */
 /* ------------------------------------------------------------------ */
 
-function BreakdownBar({
-  label,
-  baseline,
-  ai,
-}: {
-  label: string;
-  baseline: number;
-  ai: number;
-}) {
+function BreakdownBar({ label, baseline, ai }: { label: string; baseline: number; ai: number }) {
   const delta = ai - baseline;
   return (
     <div className="space-y-1.5">
@@ -182,9 +158,7 @@ function BreakdownBar({
         <span className="text-xs font-medium text-card-foreground">{label}</span>
         <span className="text-[11px] tabular-nums text-muted-foreground">
           Baseline {baseline} → AI {ai}
-          <span
-            className={`ml-1 font-semibold ${delta >= 0 ? "text-risk-high" : "text-risk-low"}`}
-          >
+          <span className={`ml-1 font-semibold ${delta >= 0 ? "text-risk-high" : "text-risk-low"}`}>
             ({delta >= 0 ? "+" : ""}
             {delta})
           </span>
@@ -211,9 +185,8 @@ function ScoreBreakdown() {
         02 · Score breakdown illustration
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        Below is a representative decomposition of how the five escalation
-        vectors shift between a human-only baseline and an AI-assisted loop.
-        Values are illustrative.
+        Below is a representative decomposition of how the five escalation vectors shift between a
+        human-only baseline and an AI-assisted loop. Values are illustrative.
       </p>
       <div className="mt-5 space-y-4">
         <BreakdownBar label="Decision speed" baseline={45} ai={78} />
@@ -245,9 +218,7 @@ function FlowStep({
         <Icon className="h-4 w-4 text-primary" />
       </div>
       <p className="mt-2 text-sm font-semibold text-card-foreground">{label}</p>
-      <p className="mt-1 max-w-[160px] text-xs leading-relaxed text-muted-foreground">
-        {desc}
-      </p>
+      <p className="mt-1 max-w-[160px] text-xs leading-relaxed text-muted-foreground">{desc}</p>
     </div>
   );
 }
@@ -259,10 +230,9 @@ function FlowDiagram() {
         03 · Analytical pipeline
       </h2>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-        Every incident moves through the same four-stage pipeline. Analysts
-        encode the event, score its inherent risk factors, apply a scenario
-        adjustment (e.g., AI assistance, oversight strength), and produce a
-        composite score.
+        Every incident moves through the same four-stage pipeline. Analysts encode the event, score
+        its inherent risk factors, apply a scenario adjustment (e.g., AI assistance, oversight
+        strength), and produce a composite score.
       </p>
       <div className="mt-6 flex flex-wrap items-start justify-center gap-2 md:flex-nowrap md:gap-0">
         <FlowStep
@@ -304,23 +274,24 @@ function FlowDiagram() {
 /* ------------------------------------------------------------------ */
 
 function MethodsPage() {
+  const { mode, sourceLabel } = Route.useLoaderData();
   return (
     <AppShell
       title="Methods"
       subtitle="How the index is constructed, what the baseline vs. AI-assisted comparison means, and where the model breaks down."
+      dataMode={mode}
+      sourceLabel={sourceLabel}
     >
       <div className="space-y-4">
         {/* Disclaimer */}
         <div className="flex items-start gap-3 rounded-lg border border-dashed border-border bg-card/60 p-4">
           <Activity className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
           <p className="text-xs leading-relaxed text-muted-foreground">
-            <span className="font-semibold text-card-foreground">
-              Demonstration notice.
-            </span>{" "}
-            The current release uses structured mock data and illustrative logic.
-            Scores are computed from simulated vectors for demonstration purposes
-            only and are not derived from classified or proprietary intelligence
-            feeds. Future versions may ingest validated open-source corpora.
+            <span className="font-semibold text-card-foreground">Demonstration notice.</span> The
+            current release uses structured mock data and illustrative logic. Scores are computed
+            from simulated vectors for demonstration purposes only and are not derived from
+            classified or proprietary intelligence feeds. Future versions may ingest validated
+            open-source corpora.
           </p>
         </div>
 
@@ -336,11 +307,10 @@ function MethodsPage() {
               04 · Scope
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-card-foreground">
-              ERL studies incidents where AI-enabled systems plausibly altered
-              the decision loop or information environment during a crisis. The
-              corpus spans geopolitical, cyber, and energy domains. Incidents are
-              selected when an AI system—whether recommendation, generative, or
-              autonomous—was present in the escalation chain.
+              ERL studies incidents where AI-enabled systems plausibly altered the decision loop or
+              information environment during a crisis. The corpus spans geopolitical, cyber, and
+              energy domains. Incidents are selected when an AI system—whether recommendation,
+              generative, or autonomous—was present in the escalation chain.
             </p>
           </section>
           <section className="rounded-lg border border-border bg-card p-6">
@@ -348,11 +318,10 @@ function MethodsPage() {
               05 · Limitations
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-card-foreground">
-              The model assumes approximately linear coupling between capability
-              dials and escalation outcomes. It does not yet account for adversary
-              adaptation, treaty effects, or non-rational behavior under stress.
-              Spillover estimates are directional and should not be used as
-              trading or policy triggers without additional expert review.
+              The model assumes approximately linear coupling between capability dials and
+              escalation outcomes. It does not yet account for adversary adaptation, treaty effects,
+              or non-rational behavior under stress. Spillover estimates are directional and should
+              not be used as trading or policy triggers without additional expert review.
             </p>
           </section>
         </div>
@@ -363,8 +332,7 @@ function MethodsPage() {
               Citation
             </div>
             <p className="mt-2 text-sm leading-relaxed text-card-foreground">
-              Escalation Risk Lab. (2026). <em>ERL Mock Corpus v0.4</em>.
-              Strategic Analysis Group.
+              Escalation Risk Lab. (2026). <em>ERL Mock Corpus v0.4</em>. Strategic Analysis Group.
             </p>
           </div>
           <div className="rounded-lg border border-border bg-card p-6">
@@ -379,8 +347,8 @@ function MethodsPage() {
             </ul>
           </div>
           <div className="rounded-lg border border-dashed border-border bg-card/60 p-6 text-xs leading-relaxed text-muted-foreground">
-            All incidents, actors, and metrics in this demonstration are
-            synthetic and intended for research and tooling evaluation only.
+            All incidents, actors, and metrics in this demonstration are synthetic and intended for
+            research and tooling evaluation only.
           </div>
         </aside>
       </div>

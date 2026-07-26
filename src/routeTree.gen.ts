@@ -15,6 +15,7 @@ import { Route as MethodsRouteImport } from './routes/methods'
 import { Route as IncidentsRouteImport } from './routes/incidents'
 import { Route as CaseStudiesRouteImport } from './routes/case-studies'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiIncidentsRouteImport } from './routes/api/incidents'
 
 const TrustRoute = TrustRouteImport.update({
   id: '/trust',
@@ -46,6 +47,11 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiIncidentsRoute = ApiIncidentsRouteImport.update({
+  id: '/api/incidents',
+  path: '/api/incidents',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -54,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/methods': typeof MethodsRoute
   '/simulator': typeof SimulatorRoute
   '/trust': typeof TrustRoute
+  '/api/incidents': typeof ApiIncidentsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -62,6 +69,7 @@ export interface FileRoutesByTo {
   '/methods': typeof MethodsRoute
   '/simulator': typeof SimulatorRoute
   '/trust': typeof TrustRoute
+  '/api/incidents': typeof ApiIncidentsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -71,6 +79,7 @@ export interface FileRoutesById {
   '/methods': typeof MethodsRoute
   '/simulator': typeof SimulatorRoute
   '/trust': typeof TrustRoute
+  '/api/incidents': typeof ApiIncidentsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -81,6 +90,7 @@ export interface FileRouteTypes {
     | '/methods'
     | '/simulator'
     | '/trust'
+    | '/api/incidents'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -89,6 +99,7 @@ export interface FileRouteTypes {
     | '/methods'
     | '/simulator'
     | '/trust'
+    | '/api/incidents'
   id:
     | '__root__'
     | '/'
@@ -97,6 +108,7 @@ export interface FileRouteTypes {
     | '/methods'
     | '/simulator'
     | '/trust'
+    | '/api/incidents'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -106,6 +118,7 @@ export interface RootRouteChildren {
   MethodsRoute: typeof MethodsRoute
   SimulatorRoute: typeof SimulatorRoute
   TrustRoute: typeof TrustRoute
+  ApiIncidentsRoute: typeof ApiIncidentsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -152,6 +165,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/incidents': {
+      id: '/api/incidents'
+      path: '/api/incidents'
+      fullPath: '/api/incidents'
+      preLoaderRoute: typeof ApiIncidentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -162,7 +182,18 @@ const rootRouteChildren: RootRouteChildren = {
   MethodsRoute: MethodsRoute,
   SimulatorRoute: SimulatorRoute,
   TrustRoute: TrustRoute,
+  ApiIncidentsRoute: ApiIncidentsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}

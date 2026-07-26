@@ -17,14 +17,33 @@ import {
   Cell,
 } from "recharts";
 import { AppShell } from "@/components/app-shell";
-import { incidents, severityClass, domainClass } from "@/lib/mock-data";
+import { getIncidentsFeed } from "@/lib/api/incidents.functions";
+import { severityClass, domainClass, type Incident } from "@/lib/mock-data";
+import {
+  DEFAULT_PARAMS,
+  SCENARIO_PRESETS,
+  scoreScenario,
+  type ScenarioParams,
+  type ScenarioPreset,
+} from "@/lib/scoring";
 import { Slider } from "@/components/ui/slider";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
-import { TrendingUp, TrendingDown, AlertTriangle, Activity, Zap, Globe, ArrowRightLeft, ShieldCheck } from "lucide-react";
+import {
+  TrendingUp,
+  TrendingDown,
+  AlertTriangle,
+  Activity,
+  Zap,
+  Globe,
+  ArrowRightLeft,
+  ShieldCheck,
+  FlaskConical,
+} from "lucide-react";
 
 export const Route = createFileRoute("/simulator")({
+  loader: () => getIncidentsFeed(),
   head: () => ({
     meta: [
       { title: "Scenario Simulator · Escalation Risk Lab" },
@@ -92,10 +111,10 @@ function ScoreCard({
     variant === "baseline"
       ? "text-chart-1"
       : variant === "ai"
-      ? "text-risk-high"
-      : score > 0
-      ? "text-risk-high"
-      : "text-risk-low";
+        ? "text-risk-high"
+        : score > 0
+          ? "text-risk-high"
+          : "text-risk-low";
 
   const Icon = variant === "delta" ? (score > 0 ? TrendingUp : TrendingDown) : Activity;
 
@@ -108,9 +127,7 @@ function ScoreCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className={cn("font-mono text-3xl font-bold tracking-tight", colorClass)}>
-          {score}
-        </div>
+        <div className={cn("font-mono text-3xl font-bold tracking-tight", colorClass)}>{score}</div>
         <div className="mt-1 text-xs text-muted-foreground">{subtitle}</div>
       </CardContent>
     </Card>
@@ -141,8 +158,12 @@ function SpilloverCard({
       </CardHeader>
       <CardContent className="space-y-2">
         <div className="flex items-baseline justify-between">
-          <span className="font-mono text-xl font-bold text-card-foreground">{value.toFixed(1)}</span>
-          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">{label}</span>
+          <span className="font-mono text-xl font-bold text-card-foreground">
+            {value.toFixed(1)}
+          </span>
+          <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            {label}
+          </span>
         </div>
         <Progress value={pct} />
         <p className="text-[11px] text-muted-foreground">{pct}% of modeled maximum exposure</p>
@@ -151,16 +172,42 @@ function SpilloverCard({
   );
 }
 
-function Simulator() {
-  const [incidentId, setIncidentId] = useState(incidents[0].id);
-  const [detectionSpeed, setDetectionSpeed] = useState(55);
-  const [modelConfidence, setModelConfidence] = useState(65);
-  const [falsePositiveRisk, setFalsePositiveRisk] = useState(40);
-  const [humanOversight, setHumanOversight] = useState(50);
-  const [attributionUncertainty, setAttributionUncertainty] = useState(45);
-  const [economicDependency, setEconomicDependency] = useState(60);
+function applyPreset(
+  preset: ScenarioPreset,
+  corpus: Incident[],
+  setIncidentId: (id: string) => void,
+  setParams: (params: ScenarioParams) => void,
+  setActivePresetId: (id: string | null) => void,
+) {
+  if (preset.preferredIncidentId) {
+    const exists = corpus.some((i) => i.id === preset.preferredIncidentId);
+    if (exists) setIncidentId(preset.preferredIncidentId);
+  }
+  setParams(preset.params);
+  setActivePresetId(preset.id);
+}
 
-  const inc = incidents.find((i) => i.id === incidentId)!;
+function Simulator() {
+  const { incidents, mode, sourceLabel } = Route.useLoaderData();
+  const [incidentId, setIncidentId] = useState(incidents[0]?.id ?? "");
+  const [params, setParams] = useState<ScenarioParams>(DEFAULT_PARAMS);
+  const [activePresetId, setActivePresetId] = useState<string | null>("balanced");
+
+  const {
+    detectionSpeed,
+    modelConfidence,
+    falsePositiveRisk,
+    humanOversight,
+    attributionUncertainty,
+    economicDependency,
+  } = params;
+
+  const updateParam = <K extends keyof ScenarioParams>(key: K, value: ScenarioParams[K]) => {
+    setActivePresetId(null);
+    setParams((prev) => ({ ...prev, [key]: value }));
+  };
+
+  const inc = incidents.find((i) => i.id === incidentId) ?? incidents[0];
 
   const {
     baselineScore,
@@ -172,102 +219,30 @@ function Simulator() {
     explanation,
     driverBreakdown,
     comparisonData,
-  } = useMemo(() => {
-    const baseline = inc.baselineRisk;
-
-    // Weights sum to roughly 1.0 so delta stays in credible range
-    const wDetection = 0.12;
-    const wConfidence = 0.18;
-    const wFalsePos = 0.20;
-    const wOversight = -0.22; // negative: stronger oversight reduces risk
-    const wAttribution = 0.15;
-    const wDependency = 0.15;
-
-    const rawAi =
-      baseline +
-      detectionSpeed * wDetection +
-      modelConfidence * wConfidence +
-      falsePositiveRisk * wFalsePos +
-      humanOversight * wOversight +
-      attributionUncertainty * wAttribution +
-      economicDependency * wDependency;
-
-    const ai = Math.min(100, Math.max(baseline, Math.round(rawAi)));
-    const d = ai - baseline;
-
-    // Spillover: base from incident, scaled by dependency + other factors
-    const baseSpillover = inc.economicSpillover;
-    const spilloverScale =
-      1 +
-      (economicDependency / 100) * 0.4 +
-      (modelConfidence / 100) * 0.15 +
-      (falsePositiveRisk / 100) * 0.2 +
-      (attributionUncertainty / 100) * 0.15 -
-      (humanOversight / 100) * 0.15;
-
-    const totalSpillover = baseSpillover * spilloverScale;
-    // Split into three channels with some variance
-    const spilloverEnergy = totalSpillover * (0.35 + (economicDependency / 100) * 0.15);
-    const spilloverTrade = totalSpillover * (0.30 + (falsePositiveRisk / 100) * 0.1);
-    const spilloverStability = totalSpillover * (0.25 + (attributionUncertainty / 100) * 0.1);
-
-    // Driver breakdown for the chart
-    const drivers = [
-      { name: "Detection speed", contribution: Math.round(detectionSpeed * wDetection) },
-      { name: "Model confidence", contribution: Math.round(modelConfidence * wConfidence) },
-      { name: "False positive", contribution: Math.round(falsePositiveRisk * wFalsePos) },
-      { name: "Attribution", contribution: Math.round(attributionUncertainty * wAttribution) },
-      { name: "Econ. dependency", contribution: Math.round(economicDependency * wDependency) },
-      { name: "Human oversight", contribution: Math.round(humanOversight * wOversight) },
-    ];
-
-    const comparison = [
-      { name: "Decision speed", baseline: inc.vectors[0].baseline, ai: inc.vectors[0].ai },
-      { name: "Misattribution", baseline: inc.vectors[1].baseline, ai: inc.vectors[1].ai },
-      { name: "Escalation latency", baseline: inc.vectors[2].baseline, ai: inc.vectors[2].ai },
-      { name: "Public signaling", baseline: inc.vectors[3].baseline, ai: inc.vectors[3].ai },
-      { name: "Allied coupling", baseline: inc.vectors[4].baseline, ai: inc.vectors[4].ai },
-    ];
-
-    // Build a natural-language explanation
-    const reasons: string[] = [];
-    if (modelConfidence > 70) reasons.push("high model confidence reduces hedging behavior");
-    if (falsePositiveRisk > 50) reasons.push("elevated false-positive risk inflates perceived threat density");
-    if (humanOversight < 40) reasons.push("weak human oversight lowers the barrier to autonomous action");
-    if (attributionUncertainty > 50) reasons.push("attribution ambiguity prolongs deterrent ambiguity");
-    if (detectionSpeed > 60) reasons.push("compressed detection windows truncate de-escalation intervals");
-    if (economicDependency > 60) reasons.push("deep economic coupling amplifies secondary contagion");
-    if (reasons.length === 0) reasons.push("current parameter mix produces a neutral risk delta relative to baseline");
-
-    const expl = `The AI-assisted score of ${ai} exceeds the baseline of ${baseline} by ${d > 0 ? "+" + d : d} points, primarily because ${reasons[0]}.${
-      reasons.length > 1 ? ` Secondary effects from ${reasons.slice(1).join(" and ")} further widen the escalation envelope.` : ""
-    }`;
-
-    return {
-      baselineScore: baseline,
-      aiScore: ai,
-      delta: d,
-      spilloverEnergy,
-      spilloverTrade,
-      spilloverStability,
-      explanation: expl,
-      driverBreakdown: drivers,
-      comparisonData: comparison,
-    };
-  }, [
-    inc,
-    detectionSpeed,
-    modelConfidence,
-    falsePositiveRisk,
-    humanOversight,
-    attributionUncertainty,
-    economicDependency,
-  ]);
+  } = useMemo(
+    () =>
+      inc
+        ? scoreScenario(inc, params)
+        : {
+            baselineScore: 0,
+            aiScore: 0,
+            delta: 0,
+            spilloverEnergy: 0,
+            spilloverTrade: 0,
+            spilloverStability: 0,
+            explanation: "No incidents loaded for the current DATA_MODE.",
+            driverBreakdown: [],
+            comparisonData: [],
+          },
+    [inc, params],
+  );
 
   return (
     <AppShell
       title="Scenario Simulator"
       subtitle="Compare Baseline vs AI-Assisted escalation risk by tuning operational parameters. Adjust detection speed, model confidence, oversight, and systemic coupling to see how the escalation envelope shifts."
+      dataMode={mode}
+      sourceLabel={sourceLabel}
     >
       <div className="space-y-6">
         {/* Featured banner — primary feature */}
@@ -290,18 +265,63 @@ function Simulator() {
             </div>
             <div className="flex shrink-0 items-center gap-6 border-l-0 border-t border-border pt-4 md:border-l md:border-t-0 md:pl-6 md:pt-0">
               <div>
-                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Parameters</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  Parameters
+                </div>
                 <div className="numeric mt-0.5 font-serif text-xl text-foreground">6</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Vectors</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  Vectors
+                </div>
                 <div className="numeric mt-0.5 font-serif text-xl text-foreground">5</div>
               </div>
               <div>
-                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Channels</div>
+                <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+                  Channels
+                </div>
                 <div className="numeric mt-0.5 font-serif text-xl text-foreground">3</div>
               </div>
             </div>
+          </div>
+        </div>
+
+        {/* Demo presets */}
+        <div className="rounded-lg border border-border bg-card p-4 md:p-5">
+          <div className="flex items-center gap-2">
+            <FlaskConical className="h-3.5 w-3.5 text-muted-foreground" />
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Demo presets
+            </div>
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">
+            One-click scenarios for live demos. Selecting a preset loads parameters and a matching
+            anchor incident when available.
+          </p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+            {SCENARIO_PRESETS.map((preset) => {
+              const active = activePresetId === preset.id;
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  onClick={() =>
+                    applyPreset(preset, incidents, setIncidentId, setParams, setActivePresetId)
+                  }
+                  className={cn(
+                    "rounded-md border px-3 py-3 text-left transition-colors",
+                    active
+                      ? "border-primary/50 bg-primary/5"
+                      : "border-border bg-muted/30 hover:bg-muted/60",
+                  )}
+                >
+                  <div className="text-sm font-medium text-card-foreground">{preset.label}</div>
+                  <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
+                    {preset.description}
+                  </p>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -314,7 +334,10 @@ function Simulator() {
               </div>
               <select
                 value={incidentId}
-                onChange={(e) => setIncidentId(e.target.value)}
+                onChange={(e) => {
+                  setActivePresetId(null);
+                  setIncidentId(e.target.value);
+                }}
                 className="mt-2 w-full rounded-md border border-border bg-background px-3 py-2 text-sm focus:border-ring focus:outline-none focus:ring-1 focus:ring-ring md:w-96"
               >
                 {incidents.map((i) => (
@@ -325,15 +348,29 @@ function Simulator() {
               </select>
             </div>
             <div className="flex flex-wrap gap-2">
-              <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-medium", domainClass[inc.domain])}>
-                {inc.domain}
-              </span>
-              <span className={cn("rounded-md border px-2.5 py-1 text-[11px] font-medium", severityClass[inc.severity])}>
-                {inc.severity}
-              </span>
-              <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
-                {inc.date}
-              </span>
+              {inc && (
+                <>
+                  <span
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 text-[11px] font-medium",
+                      domainClass[inc.domain],
+                    )}
+                  >
+                    {inc.domain}
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded-md border px-2.5 py-1 text-[11px] font-medium",
+                      severityClass[inc.severity],
+                    )}
+                  >
+                    {inc.severity}
+                  </span>
+                  <span className="rounded-md border border-border bg-muted px-2.5 py-1 text-[11px] font-medium text-muted-foreground">
+                    {inc.date}
+                  </span>
+                </>
+              )}
             </div>
           </div>
         </div>
@@ -343,51 +380,54 @@ function Simulator() {
           <div className="space-y-4">
             <Card>
               <CardHeader>
-                <CardTitle className="text-sm font-semibold uppercase tracking-wider">Parameters</CardTitle>
+                <CardTitle className="text-sm font-semibold uppercase tracking-wider">
+                  Parameters
+                </CardTitle>
                 <CardDescription>
-                  Adjust each slider to model how AI-enabled capabilities reshape the incident escalation envelope.
+                  Adjust each slider to model how AI-enabled capabilities reshape the incident
+                  escalation envelope.
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
                 <ParameterSlider
                   label="Detection speed"
                   value={detectionSpeed}
-                  onChange={setDetectionSpeed}
+                  onChange={(v) => updateParam("detectionSpeed", v)}
                   hint="How quickly AI systems flag anomalous events. Faster detection compresses decision windows."
                   icon={Zap}
                 />
                 <ParameterSlider
                   label="Model confidence"
                   value={modelConfidence}
-                  onChange={setModelConfidence}
+                  onChange={(v) => updateParam("modelConfidence", v)}
                   hint="Average confidence score of deployed models. Overconfidence can suppress hedging behavior."
                   icon={ShieldCheck}
                 />
                 <ParameterSlider
                   label="False positive risk"
                   value={falsePositiveRisk}
-                  onChange={setFalsePositiveRisk}
+                  onChange={(v) => updateParam("falsePositiveRisk", v)}
                   hint="Probability that an alert is erroneous. Elevated rates inflate perceived threat density."
                   icon={AlertTriangle}
                 />
                 <ParameterSlider
                   label="Human oversight strength"
                   value={humanOversight}
-                  onChange={setHumanOversight}
+                  onChange={(v) => updateParam("humanOversight", v)}
                   hint="Degree of meaningful human review before action. Strong oversight dampens autonomous escalation."
                   icon={Activity}
                 />
                 <ParameterSlider
                   label="Attribution uncertainty"
                   value={attributionUncertainty}
-                  onChange={setAttributionUncertainty}
+                  onChange={(v) => updateParam("attributionUncertainty", v)}
                   hint="Ambiguity around the actor responsible. Uncertainty weakens deterrence and invites probing."
                   icon={Globe}
                 />
                 <ParameterSlider
                   label="Economic dependency"
                   value={economicDependency}
-                  onChange={setEconomicDependency}
+                  onChange={(v) => updateParam("economicDependency", v)}
                   hint="Cross-sector and cross-border economic coupling. Higher dependency amplifies spillover contagion."
                   icon={ArrowRightLeft}
                 />
@@ -425,17 +465,40 @@ function Simulator() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm font-semibold">Escalation vectors</CardTitle>
-                  <CardDescription>Baseline vs AI-assisted risk across five core dimensions.</CardDescription>
+                  <CardDescription>
+                    Baseline vs AI-assisted risk across five core dimensions.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-72">
                     <ResponsiveContainer width="100%" height="100%">
                       <RadarChart cx="50%" cy="50%" outerRadius="70%" data={comparisonData}>
                         <PolarGrid stroke="var(--border)" />
-                        <PolarAngleAxis dataKey="name" tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} />
-                        <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fontSize: 10, fill: "var(--muted-foreground)" }} />
-                        <Radar name="Baseline" dataKey="baseline" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.15} strokeWidth={2} />
-                        <Radar name="AI-assisted" dataKey="ai" stroke="var(--chart-3)" fill="var(--chart-3)" fillOpacity={0.15} strokeWidth={2} />
+                        <PolarAngleAxis
+                          dataKey="name"
+                          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                        />
+                        <PolarRadiusAxis
+                          angle={30}
+                          domain={[0, 100]}
+                          tick={{ fontSize: 10, fill: "var(--muted-foreground)" }}
+                        />
+                        <Radar
+                          name="Baseline"
+                          dataKey="baseline"
+                          stroke="var(--chart-1)"
+                          fill="var(--chart-1)"
+                          fillOpacity={0.15}
+                          strokeWidth={2}
+                        />
+                        <Radar
+                          name="AI-assisted"
+                          dataKey="ai"
+                          stroke="var(--chart-3)"
+                          fill="var(--chart-3)"
+                          fillOpacity={0.15}
+                          strokeWidth={2}
+                        />
                         <Legend wrapperStyle={{ fontSize: 12 }} />
                         <Tooltip
                           contentStyle={{
@@ -455,15 +518,38 @@ function Simulator() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-sm font-semibold">Parameter impact</CardTitle>
-                  <CardDescription>Net contribution of each parameter to the AI-assisted score.</CardDescription>
+                  <CardDescription>
+                    Net contribution of each parameter to the AI-assisted score.
+                  </CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="h-72">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={driverBreakdown} layout="vertical" margin={{ top: 5, right: 20, left: 0, bottom: 5 }}>
-                        <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-                        <XAxis type="number" domain={[-25, 25]} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
-                        <YAxis dataKey="name" type="category" width={110} tick={{ fontSize: 11, fill: "var(--muted-foreground)" }} axisLine={false} tickLine={false} />
+                      <BarChart
+                        data={driverBreakdown}
+                        layout="vertical"
+                        margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
+                      >
+                        <CartesianGrid
+                          strokeDasharray="3 3"
+                          stroke="var(--border)"
+                          horizontal={false}
+                        />
+                        <XAxis
+                          type="number"
+                          domain={[-25, 25]}
+                          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          dataKey="name"
+                          type="category"
+                          width={110}
+                          tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
                         <Tooltip
                           cursor={{ fill: "var(--muted)" }}
                           contentStyle={{
@@ -475,7 +561,10 @@ function Simulator() {
                         />
                         <Bar dataKey="contribution" radius={[0, 4, 4, 0]}>
                           {driverBreakdown.map((entry, index) => (
-                            <Cell key={`cell-${index}`} fill={entry.contribution >= 0 ? "var(--chart-3)" : "var(--chart-2)"} />
+                            <Cell
+                              key={`cell-${index}`}
+                              fill={entry.contribution >= 0 ? "var(--chart-3)" : "var(--chart-2)"}
+                            />
                           ))}
                         </Bar>
                       </BarChart>
@@ -518,8 +607,12 @@ function Simulator() {
                     <Activity className="h-4 w-4 text-primary" />
                   </div>
                   <div>
-                    <div className="text-sm font-semibold text-card-foreground">Why the score changed</div>
-                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{explanation}</p>
+                    <div className="text-sm font-semibold text-card-foreground">
+                      Why the score changed
+                    </div>
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                      {explanation}
+                    </p>
                   </div>
                 </div>
               </CardContent>

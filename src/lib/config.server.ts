@@ -19,6 +19,10 @@ import process from "node:process";
 export function getServerConfig() {
   return {
     nodeEnv: process.env.NODE_ENV,
+    // Incident corpus mode: "mock" (default) | "replay"
+    dataMode: process.env.DATA_MODE ?? "mock",
+    // Relative or absolute path used when DATA_MODE=replay
+    replayDataPath: process.env.REPLAY_DATA_PATH ?? "data/replay/incidents.json",
     // Add server-only values here, e.g.:
     //   databaseUrl: process.env.DATABASE_URL,
     //   stripeSecretKey: process.env.STRIPE_SECRET_KEY,

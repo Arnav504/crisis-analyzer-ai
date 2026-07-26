@@ -11,7 +11,8 @@ import {
   X,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import { incidents, domainClass } from "@/lib/mock-data";
+import { getIncidentsFeed } from "@/lib/api/incidents.functions";
+import { domainClass, type Incident } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 interface FeaturedCase {
@@ -117,6 +118,7 @@ const featuredCases: FeaturedCase[] = [
 ];
 
 export const Route = createFileRoute("/case-studies")({
+  loader: () => getIncidentsFeed(),
   head: () => ({
     meta: [
       { title: "Case Studies · Escalation Risk Lab" },
@@ -131,12 +133,15 @@ export const Route = createFileRoute("/case-studies")({
 });
 
 function CaseStudiesPage() {
+  const { incidents, mode, sourceLabel } = Route.useLoaderData();
   const [openCase, setOpenCase] = useState<FeaturedCase | null>(null);
 
   return (
     <AppShell
       title="Case Studies"
       subtitle="Featured narrative analyses tying corpus incidents to concrete decision moments, escalation pathways, and policy implications."
+      dataMode={mode}
+      sourceLabel={sourceLabel}
     >
       <div className="grid gap-6 lg:grid-cols-3">
         {featuredCases.map((cs) => {
@@ -147,7 +152,7 @@ function CaseStudiesPage() {
               onClick={() => setOpenCase(cs)}
               className={cn(
                 "group flex flex-col rounded-xl border border-border bg-card text-left shadow-sm transition-all",
-                "hover:border-ring/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
+                "hover:border-ring/40 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-ring",
               )}
             >
               <div className="flex flex-1 flex-col p-6">
@@ -159,7 +164,7 @@ function CaseStudiesPage() {
                     <span
                       className={cn(
                         "rounded border px-1.5 py-0.5 text-[10px] font-medium",
-                        domainClass[inc.domain]
+                        domainClass[inc.domain],
                       )}
                     >
                       {inc.domain}
@@ -200,7 +205,7 @@ function CaseStudiesPage() {
       </div>
 
       {openCase && (
-        <CaseStudySheet cs={openCase} onClose={() => setOpenCase(null)} />
+        <CaseStudySheet cs={openCase} incidents={incidents} onClose={() => setOpenCase(null)} />
       )}
     </AppShell>
   );
@@ -208,9 +213,11 @@ function CaseStudiesPage() {
 
 function CaseStudySheet({
   cs,
+  incidents,
   onClose,
 }: {
   cs: FeaturedCase;
+  incidents: Incident[];
   onClose: () => void;
 }) {
   const inc = incidents.find((i) => i.id === cs.incidentId);
@@ -234,7 +241,7 @@ function CaseStudySheet({
                 <span
                   className={cn(
                     "rounded border px-1.5 py-0.5 text-[10px] font-medium",
-                    domainClass[inc.domain]
+                    domainClass[inc.domain],
                   )}
                 >
                   {inc.domain}
@@ -264,48 +271,29 @@ function CaseStudySheet({
         <div className="flex-1 overflow-y-auto px-6 py-6">
           {inc && (
             <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <StatPill
-                label="Baseline"
-                value={`${inc.baselineRisk}`}
-                tone="muted"
-              />
-              <StatPill
-                label="AI-Assisted"
-                value={`${inc.aiAssistedRisk}`}
-                tone="accent"
-              />
+              <StatPill label="Baseline" value={`${inc.baselineRisk}`} tone="muted" />
+              <StatPill label="AI-Assisted" value={`${inc.aiAssistedRisk}`} tone="accent" />
               <StatPill
                 label="Delta"
                 value={`+${inc.aiAssistedRisk - inc.baselineRisk}`}
                 tone="high"
               />
-              <StatPill
-                label="Spillover"
-                value={`$${inc.economicSpillover}B`}
-                tone="muted"
-              />
+              <StatPill label="Spillover" value={`$${inc.economicSpillover}B`} tone="muted" />
             </div>
           )}
 
           <Section icon={Activity} title="What Happened">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {cs.whatHappened}
-            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{cs.whatHappened}</p>
           </Section>
 
           <Section icon={Lightbulb} title="Why AI Matters">
-            <p className="text-sm leading-relaxed text-muted-foreground">
-              {cs.whyAiMatters}
-            </p>
+            <p className="text-sm leading-relaxed text-muted-foreground">{cs.whyAiMatters}</p>
           </Section>
 
           <Section icon={AlertTriangle} title="Escalation Risks">
             <ul className="space-y-2">
               {cs.escalationRisks.map((risk, idx) => (
-                <li
-                  key={idx}
-                  className="flex gap-2 text-sm text-muted-foreground"
-                >
+                <li key={idx} className="flex gap-2 text-sm text-muted-foreground">
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-risk-high" />
                   <span>{risk}</span>
                 </li>
@@ -316,10 +304,7 @@ function CaseStudySheet({
           <Section icon={TrendingUp} title="Economic Spillovers">
             <ul className="space-y-2">
               {cs.economicSpillovers.map((item, idx) => (
-                <li
-                  key={idx}
-                  className="flex gap-2 text-sm text-muted-foreground"
-                >
+                <li key={idx} className="flex gap-2 text-sm text-muted-foreground">
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-chart-2" />
                   <span>{item}</span>
                 </li>
@@ -332,9 +317,7 @@ function CaseStudySheet({
               <Lightbulb className="h-4 w-4 text-primary" />
               Policy Insight
             </div>
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-              {cs.policyInsight}
-            </p>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{cs.policyInsight}</p>
           </div>
 
           {inc && (
@@ -384,16 +367,10 @@ function StatPill({
   tone: "muted" | "accent" | "high";
 }) {
   const toneClass =
-    tone === "accent"
-      ? "text-primary"
-      : tone === "high"
-        ? "text-risk-high"
-        : "text-foreground";
+    tone === "accent" ? "text-primary" : tone === "high" ? "text-risk-high" : "text-foreground";
   return (
     <div className="rounded-lg border border-border bg-card p-3 text-center">
-      <div className={cn("text-lg font-semibold tracking-tight", toneClass)}>
-        {value}
-      </div>
+      <div className={cn("text-lg font-semibold tracking-tight", toneClass)}>{value}</div>
       <div className="mt-0.5 text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
         {label}
       </div>

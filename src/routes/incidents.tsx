@@ -15,13 +15,8 @@ import {
 } from "recharts";
 import { Search, ArrowUpRight } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
-import {
-  incidents,
-  severityClass,
-  domainClass,
-  type Incident,
-  type Relevance,
-} from "@/lib/mock-data";
+import { getIncidentsFeed } from "@/lib/api/incidents.functions";
+import { severityClass, domainClass, type Incident, type Relevance } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 import {
   Sheet,
@@ -39,6 +34,7 @@ import {
 } from "@/components/ui/select";
 
 export const Route = createFileRoute("/incidents")({
+  loader: () => getIncidentsFeed(),
   head: () => ({
     meta: [
       { title: "Incident Explorer · Escalation Risk Lab" },
@@ -64,6 +60,7 @@ function uniq<T>(xs: T[]): T[] {
 }
 
 function IncidentsPage() {
+  const { incidents, mode, sourceLabel } = Route.useLoaderData();
   const [query, setQuery] = useState("");
   const [domain, setDomain] = useState<string>(ALL);
   const [region, setRegion] = useState<string>(ALL);
@@ -74,12 +71,9 @@ function IncidentsPage() {
   const [cyberRel, setCyberRel] = useState<string>(ALL);
   const [openId, setOpenId] = useState<string | null>(null);
 
-  const regions = useMemo(() => uniq(incidents.map((i) => i.region)).sort(), []);
-  const sectors = useMemo(() => uniq(incidents.map((i) => i.sector)).sort(), []);
-  const years = useMemo(
-    () => uniq(incidents.map((i) => i.date.slice(0, 4))).sort(),
-    [],
-  );
+  const regions = useMemo(() => uniq(incidents.map((i) => i.region)).sort(), [incidents]);
+  const sectors = useMemo(() => uniq(incidents.map((i) => i.sector)).sort(), [incidents]);
+  const years = useMemo(() => uniq(incidents.map((i) => i.date.slice(0, 4))).sort(), [incidents]);
 
   const filtered = useMemo(
     () =>
@@ -101,12 +95,12 @@ function IncidentsPage() {
             i.actors.some((a) => a.toLowerCase().includes(q)))
         );
       }),
-    [query, domain, region, sector, severity, year, aiRel, cyberRel],
+    [incidents, query, domain, region, sector, severity, year, aiRel, cyberRel],
   );
 
   const selected = useMemo(
     () => incidents.find((i) => i.id === openId) ?? null,
-    [openId],
+    [incidents, openId],
   );
 
   const resetFilters = () => {
@@ -124,6 +118,8 @@ function IncidentsPage() {
     <AppShell
       title="Incident Explorer"
       subtitle="Filter the corpus across geography, sector, severity, and AI/cyber relevance. Click any row for the full risk profile."
+      dataMode={mode}
+      sourceLabel={sourceLabel}
     >
       <div className="space-y-4">
         {/* Filter bar */}
@@ -139,13 +135,38 @@ function IncidentsPage() {
               />
             </div>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-7">
-              <FilterSelect label="Geography" value={region} onChange={setRegion} options={regions} />
+              <FilterSelect
+                label="Geography"
+                value={region}
+                onChange={setRegion}
+                options={regions}
+              />
               <FilterSelect label="Sector" value={sector} onChange={setSector} options={sectors} />
-              <FilterSelect label="Domain" value={domain} onChange={setDomain} options={["Geopolitical", "Cyber", "Energy"]} />
-              <FilterSelect label="Severity" value={severity} onChange={setSeverity} options={["Low", "Medium", "High", "Critical"]} />
+              <FilterSelect
+                label="Domain"
+                value={domain}
+                onChange={setDomain}
+                options={["Geopolitical", "Cyber", "Energy"]}
+              />
+              <FilterSelect
+                label="Severity"
+                value={severity}
+                onChange={setSeverity}
+                options={["Low", "Medium", "High", "Critical"]}
+              />
               <FilterSelect label="Year" value={year} onChange={setYear} options={years} />
-              <FilterSelect label="AI relevance" value={aiRel} onChange={setAiRel} options={["High", "Medium", "Low"]} />
-              <FilterSelect label="Cyber relevance" value={cyberRel} onChange={setCyberRel} options={["High", "Medium", "Low"]} />
+              <FilterSelect
+                label="AI relevance"
+                value={aiRel}
+                onChange={setAiRel}
+                options={["High", "Medium", "Low"]}
+              />
+              <FilterSelect
+                label="Cyber relevance"
+                value={cyberRel}
+                onChange={setCyberRel}
+                options={["High", "Medium", "Low"]}
+              />
             </div>
             <div className="flex items-center justify-between">
               <div className="text-xs text-muted-foreground">
@@ -195,7 +216,12 @@ function IncidentsPage() {
                         <div className="font-mono text-[11px] text-muted-foreground">{i.id}</div>
                       </td>
                       <td className="px-3 py-3">
-                        <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-medium", domainClass[i.domain])}>
+                        <span
+                          className={cn(
+                            "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                            domainClass[i.domain],
+                          )}
+                        >
                           {i.domain}
                         </span>
                       </td>
@@ -204,15 +230,26 @@ function IncidentsPage() {
                         <div className="text-[11px] text-muted-foreground">{i.region}</div>
                       </td>
                       <td className="px-3 py-3 text-card-foreground">{i.sector}</td>
-                      <td className="px-3 py-3 font-mono text-[12px] text-muted-foreground">{i.date}</td>
-                      <td className="px-3 py-3 text-right font-mono text-card-foreground">{i.baselineRisk}</td>
-                      <td className="px-3 py-3 text-right font-mono text-card-foreground">{i.aiAssistedRisk}</td>
+                      <td className="px-3 py-3 font-mono text-[12px] text-muted-foreground">
+                        {i.date}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-card-foreground">
+                        {i.baselineRisk}
+                      </td>
+                      <td className="px-3 py-3 text-right font-mono text-card-foreground">
+                        {i.aiAssistedRisk}
+                      </td>
                       <td className="px-3 py-3 text-right font-mono text-risk-high">+{delta}</td>
                       <td className="px-3 py-3 text-right font-mono text-card-foreground">
                         ${i.economicSpillover.toFixed(1)}B
                       </td>
                       <td className="px-3 py-3">
-                        <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-medium", severityClass[i.severity])}>
+                        <span
+                          className={cn(
+                            "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                            severityClass[i.severity],
+                          )}
+                        >
                           {i.severity}
                         </span>
                       </td>
@@ -224,7 +261,10 @@ function IncidentsPage() {
                 })}
                 {filtered.length === 0 && (
                   <tr>
-                    <td colSpan={11} className="px-4 py-10 text-center text-sm text-muted-foreground">
+                    <td
+                      colSpan={11}
+                      className="px-4 py-10 text-center text-sm text-muted-foreground"
+                    >
                       No incidents match the current filters.
                     </td>
                   </tr>
@@ -283,10 +323,20 @@ function IncidentDetail({ incident }: { incident: Incident }) {
     <>
       <SheetHeader className="space-y-2 pr-8 text-left">
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-medium", domainClass[incident.domain])}>
+          <span
+            className={cn(
+              "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+              domainClass[incident.domain],
+            )}
+          >
             {incident.domain}
           </span>
-          <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-medium", severityClass[incident.severity])}>
+          <span
+            className={cn(
+              "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+              severityClass[incident.severity],
+            )}
+          >
             {incident.severity}
           </span>
           <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
@@ -312,7 +362,12 @@ function IncidentDetail({ incident }: { incident: Incident }) {
         <Meta
           label="AI relevance"
           value={
-            <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-medium", relevanceClass[incident.aiRelevance])}>
+            <span
+              className={cn(
+                "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                relevanceClass[incident.aiRelevance],
+              )}
+            >
               {incident.aiRelevance}
             </span>
           }
@@ -320,7 +375,12 @@ function IncidentDetail({ incident }: { incident: Incident }) {
         <Meta
           label="Cyber relevance"
           value={
-            <span className={cn("rounded border px-1.5 py-0.5 text-[10px] font-medium", relevanceClass[incident.cyberRelevance])}>
+            <span
+              className={cn(
+                "rounded border px-1.5 py-0.5 text-[10px] font-medium",
+                relevanceClass[incident.cyberRelevance],
+              )}
+            >
               {incident.cyberRelevance}
             </span>
           }
@@ -356,8 +416,19 @@ function IncidentDetail({ incident }: { incident: Incident }) {
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={incident.timeline} margin={{ top: 6, right: 6, left: -22, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-              <XAxis dataKey="day" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
-              <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
+              <XAxis
+                dataKey="day"
+                stroke="var(--muted-foreground)"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+              />
+              <YAxis
+                stroke="var(--muted-foreground)"
+                fontSize={11}
+                tickLine={false}
+                axisLine={false}
+              />
               <Tooltip
                 contentStyle={{
                   background: "var(--popover)",
@@ -366,8 +437,20 @@ function IncidentDetail({ incident }: { incident: Incident }) {
                   fontSize: 12,
                 }}
               />
-              <Line type="monotone" dataKey="baseline" stroke="var(--chart-1)" strokeWidth={2} dot={false} />
-              <Line type="monotone" dataKey="ai" stroke="var(--chart-4)" strokeWidth={2} dot={false} />
+              <Line
+                type="monotone"
+                dataKey="baseline"
+                stroke="var(--chart-1)"
+                strokeWidth={2}
+                dot={false}
+              />
+              <Line
+                type="monotone"
+                dataKey="ai"
+                stroke="var(--chart-4)"
+                strokeWidth={2}
+                dot={false}
+              />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -378,9 +461,22 @@ function IncidentDetail({ incident }: { incident: Incident }) {
           <ResponsiveContainer width="100%" height="100%">
             <RadarChart data={incident.vectors} outerRadius="75%">
               <PolarGrid stroke="var(--border)" />
-              <PolarAngleAxis dataKey="name" tick={{ fill: "var(--muted-foreground)", fontSize: 10 }} />
-              <Radar dataKey="baseline" stroke="var(--chart-1)" fill="var(--chart-1)" fillOpacity={0.25} />
-              <Radar dataKey="ai" stroke="var(--chart-4)" fill="var(--chart-4)" fillOpacity={0.25} />
+              <PolarAngleAxis
+                dataKey="name"
+                tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+              />
+              <Radar
+                dataKey="baseline"
+                stroke="var(--chart-1)"
+                fill="var(--chart-1)"
+                fillOpacity={0.25}
+              />
+              <Radar
+                dataKey="ai"
+                stroke="var(--chart-4)"
+                fill="var(--chart-4)"
+                fillOpacity={0.25}
+              />
               <Tooltip
                 contentStyle={{
                   background: "var(--popover)",
@@ -397,11 +493,23 @@ function IncidentDetail({ incident }: { incident: Incident }) {
   );
 }
 
-function Stat({ label, value, valueClass }: { label: string; value: React.ReactNode; valueClass?: string }) {
+function Stat({
+  label,
+  value,
+  valueClass,
+}: {
+  label: string;
+  value: React.ReactNode;
+  valueClass?: string;
+}) {
   return (
     <div className="rounded-md border border-border bg-background p-3">
-      <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
-      <div className={cn("mt-1 font-mono text-lg font-semibold text-card-foreground", valueClass)}>{value}</div>
+      <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </div>
+      <div className={cn("mt-1 font-mono text-lg font-semibold text-card-foreground", valueClass)}>
+        {value}
+      </div>
     </div>
   );
 }
@@ -409,14 +517,24 @@ function Stat({ label, value, valueClass }: { label: string; value: React.ReactN
 function Meta({ label, value, sub }: { label: string; value: React.ReactNode; sub?: string }) {
   return (
     <div>
-      <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">{label}</div>
+      <div className="text-[10px] font-medium uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </div>
       <div className="mt-1 text-sm text-card-foreground">{value}</div>
       {sub && <div className="text-[11px] text-muted-foreground">{sub}</div>}
     </div>
   );
 }
 
-function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
+function Section({
+  title,
+  subtitle,
+  children,
+}: {
+  title: string;
+  subtitle?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div className="mt-6">
       <div className="text-sm font-semibold tracking-tight text-card-foreground">{title}</div>

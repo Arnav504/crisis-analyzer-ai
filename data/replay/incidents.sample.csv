@@ -1,0 +1,3 @@
+id,name,domain,region,country,sector,date,baselineRisk,aiAssistedRisk,economicSpillover,severity,summary,actors,keyRiskFactors
+INC-R001,Sample Cable Cut Replay,Cyber,North Atlantic,Ireland / UK,Telecom,2026-01-22,36,62,22.8,High,"Sanitized replay row for CSV mode.",Unknown APT|Telecom consortium,AI-generated attribution narratives|Insurance contagion
+INC-R002,Sample Air-Defense FP,Geopolitical,Eastern Europe,Poland,Defense,2026-06-01,41,73,7.6,High,"Classifier false-positive near-engagement replay.",NATO IAMD|Civil aviation,Classifier false-positive rate|Human-on-the-loop

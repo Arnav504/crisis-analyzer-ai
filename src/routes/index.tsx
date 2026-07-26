@@ -21,22 +21,21 @@ import {
   Target,
 } from "lucide-react";
 import { AppShell } from "@/components/app-shell";
+import { getIncidentsFeed } from "@/lib/api/incidents.functions";
 import {
-  incidents,
-  overviewMetrics,
-  trendSeries,
-  domainBreakdown,
-  severityClass,
-  domainClass,
-  highRiskCount,
-  avgEscalationScore,
-  avgSpilloverScore,
-  sectorBreakdown,
-  topEscalationDrivers,
-} from "@/lib/mock-data";
+  computeAvgEscalationScore,
+  computeAvgSpilloverScore,
+  computeDomainBreakdown,
+  computeHighRiskCount,
+  computeOverviewMetrics,
+  computeSectorBreakdown,
+  computeTopEscalationDrivers,
+} from "@/lib/incident-feed";
+import { trendSeries, severityClass, domainClass } from "@/lib/mock-data";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/")({
+  loader: () => getIncidentsFeed(),
   head: () => ({
     meta: [
       { title: "Overview · Escalation Risk Lab" },
@@ -85,9 +84,7 @@ function StatCard({
           <span
             className={cn(
               "rounded px-1.5 py-0.5 text-[11px] font-medium",
-              delta.positive
-                ? "bg-risk-high/10 text-risk-high"
-                : "bg-risk-low/10 text-risk-low",
+              delta.positive ? "bg-risk-high/10 text-risk-high" : "bg-risk-low/10 text-risk-low",
             )}
           >
             {delta.value}
@@ -117,21 +114,38 @@ function ChartTooltip(props: any) {
 }
 
 function Overview() {
+  const feed = Route.useLoaderData();
+  const { incidents, mode, sourceLabel } = feed;
+  const overviewMetrics = computeOverviewMetrics(incidents);
+  const highRiskCount = computeHighRiskCount(incidents);
+  const avgEscalationScore = computeAvgEscalationScore(incidents);
+  const avgSpilloverScore = computeAvgSpilloverScore(incidents);
+  const domainBreakdown = computeDomainBreakdown(incidents);
+  const sectorBreakdown = computeSectorBreakdown(incidents);
+  const topEscalationDrivers = computeTopEscalationDrivers(incidents);
+  const corpusHint = mode === "replay" ? "replay dump" : "synthetic corpus";
+
   return (
     <AppShell
       title="Executive Dashboard"
       subtitle="Real-time intelligence on how AI-enabled systems are reshaping escalation risk and economic spillover trajectories across the monitored incident corpus."
+      dataMode={mode}
+      sourceLabel={sourceLabel}
     >
       {/* Executive Summary */}
       <div className="rounded-lg border border-border bg-card p-5 md:p-6">
-        <div className="text-sm font-semibold tracking-tight text-card-foreground">Executive Summary</div>
+        <div className="text-sm font-semibold tracking-tight text-card-foreground">
+          Executive Summary
+        </div>
         <p className="mt-2 max-w-4xl text-sm leading-relaxed text-muted-foreground">
-          AI-enabled decision support is compressing response timelines across the monitored incident corpus. 
-          Average escalation scores have risen <strong className="text-risk-high">+{avgEscalationScore} points</strong> when generative 
-          advisors are present, with the most pronounced shifts in decision-speed and misattribution vectors. 
-          Energy and finance sectors show the largest absolute spillover exposure. Of the {overviewMetrics.totalIncidents} synthetic 
-          incidents under review, <strong>{highRiskCount}</strong> are classified high-risk or critical under AI-assisted 
-          conditions—up from {highRiskCount - 2} under baseline human-only protocols.
+          AI-enabled decision support is compressing response timelines across the monitored
+          incident corpus. Average escalation scores have risen{" "}
+          <strong className="text-risk-high">+{avgEscalationScore} points</strong> when generative
+          advisors are present, with the most pronounced shifts in decision-speed and misattribution
+          vectors. Energy and finance sectors show the largest absolute spillover exposure. Of the{" "}
+          {overviewMetrics.totalIncidents} {corpusHint} incidents under review,{" "}
+          <strong>{highRiskCount}</strong> are classified high-risk or critical under AI-assisted
+          conditions—compared with fewer under baseline human-only protocols.
         </p>
       </div>
 
@@ -140,15 +154,19 @@ function Overview() {
         <StatCard
           label="Total Incidents"
           value={String(overviewMetrics.totalIncidents)}
-          hint="Monitored across 3 domains · synthetic corpus"
+          hint={`Monitored across 3 domains · ${corpusHint}`}
           icon={Activity}
         />
         <StatCard
           label="High-Risk Incidents"
           value={String(highRiskCount)}
-          hint={`${Math.round((highRiskCount / overviewMetrics.totalIncidents) * 100)}% of corpus classified High or Critical`}
+          hint={`${
+            overviewMetrics.totalIncidents
+              ? Math.round((highRiskCount / overviewMetrics.totalIncidents) * 100)
+              : 0
+          }% of corpus classified High or Critical`}
           icon={AlertTriangle}
-          delta={{ value: "+2 vs baseline", positive: true }}
+          delta={{ value: "AI-assisted", positive: true }}
         />
         <StatCard
           label="Avg. Escalation Score"
@@ -162,7 +180,7 @@ function Overview() {
           value={`$${avgSpilloverScore}B`}
           hint="Mean modeled economic impact per incident"
           icon={DollarSign}
-          delta={{ value: "+12% QoQ", positive: true }}
+          delta={{ value: "Modeled", positive: true }}
         />
       </div>
 
@@ -202,11 +220,34 @@ function Overview() {
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="month" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
+                <XAxis
+                  dataKey="month"
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
                 <Tooltip content={<ChartTooltip />} />
-                <Area type="monotone" dataKey="baseline" stroke="var(--chart-1)" strokeWidth={2} fill="url(#g1)" />
-                <Area type="monotone" dataKey="ai" stroke="var(--chart-4)" strokeWidth={2} fill="url(#g2)" />
+                <Area
+                  type="monotone"
+                  dataKey="baseline"
+                  stroke="var(--chart-1)"
+                  strokeWidth={2}
+                  fill="url(#g1)"
+                />
+                <Area
+                  type="monotone"
+                  dataKey="ai"
+                  stroke="var(--chart-4)"
+                  strokeWidth={2}
+                  fill="url(#g2)"
+                />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -220,10 +261,24 @@ function Overview() {
           <div className="text-xs text-muted-foreground">Baseline vs. AI-assisted by sector</div>
           <div className="mt-4 h-72">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={sectorBreakdown} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+              <BarChart
+                data={sectorBreakdown}
+                margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+              >
                 <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
-                <XAxis dataKey="sector" stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
-                <YAxis stroke="var(--muted-foreground)" fontSize={11} tickLine={false} axisLine={false} />
+                <XAxis
+                  dataKey="sector"
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
+                <YAxis
+                  stroke="var(--muted-foreground)"
+                  fontSize={11}
+                  tickLine={false}
+                  axisLine={false}
+                />
                 <Tooltip content={<ChartTooltip />} cursor={{ fill: "var(--muted)" }} />
                 <Bar dataKey="baseline" fill="var(--chart-1)" radius={[4, 4, 0, 0]} />
                 <Bar dataKey="ai" fill="var(--chart-4)" radius={[4, 4, 0, 0]} />
@@ -238,8 +293,12 @@ function Overview() {
         {/* Top Escalation Drivers */}
         <div className="rounded-lg border border-border bg-card p-5 lg:col-span-2">
           <div className="mb-4">
-            <div className="text-sm font-semibold tracking-tight text-card-foreground">Top Escalation Drivers</div>
-            <div className="text-xs text-muted-foreground">Vector score deltas (AI-assisted minus baseline) averaged across all incidents</div>
+            <div className="text-sm font-semibold tracking-tight text-card-foreground">
+              Top Escalation Drivers
+            </div>
+            <div className="text-xs text-muted-foreground">
+              Vector score deltas (AI-assisted minus baseline) averaged across all incidents
+            </div>
           </div>
           <div className="space-y-4">
             {topEscalationDrivers.map((driver, idx) => {
@@ -247,10 +306,14 @@ function Overview() {
               const pct = (driver.delta / maxDelta) * 100;
               return (
                 <div key={driver.name} className="flex items-center gap-4">
-                  <div className="w-8 text-right text-xs font-medium text-muted-foreground">{idx + 1}</div>
+                  <div className="w-8 text-right text-xs font-medium text-muted-foreground">
+                    {idx + 1}
+                  </div>
                   <div className="flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-sm font-medium text-card-foreground">{driver.name}</span>
+                      <span className="text-sm font-medium text-card-foreground">
+                        {driver.name}
+                      </span>
                       <span className="text-xs font-mono text-risk-high">+{driver.delta}</span>
                     </div>
                     <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -272,17 +335,33 @@ function Overview() {
 
         {/* Domain Summary */}
         <div className="rounded-lg border border-border bg-card p-5">
-          <div className="text-sm font-semibold tracking-tight text-card-foreground">Domain Exposure</div>
+          <div className="text-sm font-semibold tracking-tight text-card-foreground">
+            Domain Exposure
+          </div>
           <div className="text-xs text-muted-foreground">Aggregate spillover by domain</div>
           <div className="mt-4 space-y-3">
             {domainBreakdown.map((d) => (
-              <div key={d.domain} className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2.5">
+              <div
+                key={d.domain}
+                className="flex items-center justify-between rounded-md border border-border/60 bg-muted/30 px-3 py-2.5"
+              >
                 <div className="flex items-center gap-2">
-                  <span className={cn("inline-block h-2 w-2 rounded-full", d.domain === "Geopolitical" ? "bg-chart-1" : d.domain === "Cyber" ? "bg-chart-2" : "bg-chart-3")} />
+                  <span
+                    className={cn(
+                      "inline-block h-2 w-2 rounded-full",
+                      d.domain === "Geopolitical"
+                        ? "bg-chart-1"
+                        : d.domain === "Cyber"
+                          ? "bg-chart-2"
+                          : "bg-chart-3",
+                    )}
+                  />
                   <span className="text-sm font-medium text-card-foreground">{d.domain}</span>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm font-semibold text-card-foreground">${d.spillover.toFixed(1)}B</div>
+                  <div className="text-sm font-semibold text-card-foreground">
+                    ${d.spillover.toFixed(1)}B
+                  </div>
                   <div className="text-[11px] text-muted-foreground">{d.count} incidents</div>
                 </div>
               </div>
@@ -291,7 +370,9 @@ function Overview() {
           <div className="mt-4 border-t border-border pt-3">
             <div className="flex items-center justify-between text-sm">
               <span className="text-muted-foreground">Total Modeled Impact</span>
-              <span className="font-semibold text-card-foreground">${overviewMetrics.totalSpillover.toFixed(1)}B</span>
+              <span className="font-semibold text-card-foreground">
+                ${overviewMetrics.totalSpillover.toFixed(1)}B
+              </span>
             </div>
           </div>
         </div>
@@ -332,7 +413,10 @@ function Overview() {
               {incidents.slice(0, 6).map((i) => {
                 const d = i.aiAssistedRisk - i.baselineRisk;
                 return (
-                  <tr key={i.id} className="border-b border-border/60 last:border-0 hover:bg-muted/40">
+                  <tr
+                    key={i.id}
+                    className="border-b border-border/60 last:border-0 hover:bg-muted/40"
+                  >
                     <td className="px-5 py-3">
                       <div className="font-medium text-card-foreground">{i.name}</div>
                       <div className="font-mono text-[11px] text-muted-foreground">
@@ -340,17 +424,31 @@ function Overview() {
                       </div>
                     </td>
                     <td className="px-5 py-3">
-                      <span className={cn("rounded-md border px-2 py-0.5 text-[11px] font-medium", domainClass[i.domain])}>
+                      <span
+                        className={cn(
+                          "rounded-md border px-2 py-0.5 text-[11px] font-medium",
+                          domainClass[i.domain],
+                        )}
+                      >
                         {i.domain}
                       </span>
                     </td>
                     <td className="px-5 py-3">
-                      <span className={cn("rounded-md border px-2 py-0.5 text-[11px] font-medium", severityClass[i.severity])}>
+                      <span
+                        className={cn(
+                          "rounded-md border px-2 py-0.5 text-[11px] font-medium",
+                          severityClass[i.severity],
+                        )}
+                      >
                         {i.severity}
                       </span>
                     </td>
-                    <td className="px-5 py-3 text-right font-mono text-card-foreground">{i.baselineRisk}</td>
-                    <td className="px-5 py-3 text-right font-mono text-card-foreground">{i.aiAssistedRisk}</td>
+                    <td className="px-5 py-3 text-right font-mono text-card-foreground">
+                      {i.baselineRisk}
+                    </td>
+                    <td className="px-5 py-3 text-right font-mono text-card-foreground">
+                      {i.aiAssistedRisk}
+                    </td>
                     <td className="px-5 py-3 text-right font-mono text-risk-high">+{d}</td>
                     <td className="px-5 py-3 text-right font-mono text-card-foreground">
                       ${i.economicSpillover.toFixed(1)}B
