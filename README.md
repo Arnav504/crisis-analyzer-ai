@@ -1,10 +1,10 @@
 # Escalation Risk Lab
 
-**A think-tank style demo that studies how AI-enabled systems change crisis escalation risk — across geopolitical, cyber, and energy incidents.**
+**Escalation Risk Lab** is a portfolio demo that explores how AI-assisted decision systems can change crisis escalation risk compared with a human-only baseline.
 
-Escalation Risk Lab (ERL) is an interactive analysis workspace for exploring a synthetic incident corpus, comparing **baseline (human-only)** vs **AI-assisted** escalation scores, and running what-if scenarios on detection speed, model confidence, false-positive risk, human oversight, attribution uncertainty, and economic coupling.
+It presents a synthetic corpus of geopolitical, cyber, and energy incidents in a think-tank style dashboard. Analysts can browse incidents, compare baseline vs AI-assisted risk scores, and run what-if scenarios by tuning levers like detection speed, model confidence, false-positive risk, human oversight, attribution uncertainty, and economic dependency. The app also includes case studies, methodology notes, and an honest Trust page describing data practices and limitations.
 
-> This project is a **portfolio demonstration**. All incident data is synthetic. There is no live intelligence feed, authentication, or production backend. The goal is to communicate analytical framing, product sense, and interest in cybersecurity / AI risk — not to claim operational intelligence capability.
+Technically, it is a TypeScript/React app built with TanStack Start. Scoring runs client-side via a pure, unit-tested module. Incident data loads through `DATA_MODE`: **mock** (fabricated in-repo corpus) by default, or **replay** (local JSON/CSV dump) for sanitized real-world-style datasets later. There is no live intelligence feed, auth, or production backend — it is designed to demonstrate analytical framing and cybersecurity/AI-risk interest, not operational decision-making.
 
 ---
 

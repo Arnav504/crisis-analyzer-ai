@@ -78,18 +78,27 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Lovable App" },
-      { name: "description", content: "Crisis Navigator analyzes AI's impact on escalation risk and economic spillovers during crises." },
-      { name: "author", content: "Lovable" },
-      { property: "og:title", content: "Lovable App" },
-      { property: "og:description", content: "Crisis Navigator analyzes AI's impact on escalation risk and economic spillovers during crises." },
+      { title: "Escalation Risk Lab" },
+      {
+        name: "description",
+        content:
+          "Portfolio demo exploring how AI-assisted decision systems change crisis escalation risk versus a human-only baseline — with a think-tank dashboard, scenario simulator, and swappable mock/replay incident feeds.",
+      },
+      { property: "og:title", content: "Escalation Risk Lab" },
+      {
+        property: "og:description",
+        content:
+          "Explore how AI-assisted decision systems can change crisis escalation risk across geopolitical, cyber, and energy incidents.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
-      { name: "twitter:title", content: "Lovable App" },
-      { name: "twitter:description", content: "Crisis Navigator analyzes AI's impact on escalation risk and economic spillovers during crises." },
-      { property: "og:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/8de87210-00b0-4e97-9d9d-36cb555550f6/id-preview-83cea83e--831ccaa2-2c97-4a05-adb9-ea7d44f9cd19.lovable.app-1780767153357.png" },
-      { name: "twitter:image", content: "https://pub-bb2e103a32db4e198524a2e9ed8f35b4.r2.dev/8de87210-00b0-4e97-9d9d-36cb555550f6/id-preview-83cea83e--831ccaa2-2c97-4a05-adb9-ea7d44f9cd19.lovable.app-1780767153357.png" },
+      { name: "twitter:title", content: "Escalation Risk Lab" },
+      {
+        name: "twitter:description",
+        content:
+          "Explore how AI-assisted decision systems can change crisis escalation risk across geopolitical, cyber, and energy incidents.",
+      },
+
     ],
     links: [
       {

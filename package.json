@@ -1,6 +1,7 @@
 {
   "name": "escalation-risk-lab",
   "private": true,
+  "description": "Portfolio demo exploring how AI-assisted decision systems change crisis escalation risk versus a human-only baseline — with a think-tank dashboard, scenario simulator, and swappable mock/replay incident feeds.",
   "sideEffects": false,
   "type": "module",
   "scripts": {
